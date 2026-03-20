@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DOCK — Dashboard Executivo Mensal | Protótipo BBL Adv</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+  :root {
+    --bg: #F7F8FA; --card: #FFFFFF; --border: #E2E8F0;
+    --text: #1E293B; --muted: #94A3B8; --legend: #64748B;
+    --teal: #00C8C8; --teal-dark: #00A3A3;
+    --teal-dim: rgba(0,200,200,0.07); --teal-border: rgba(0,200,200,0.35);
+    --alert: #EF4444; --shadow: 0 1px 4px rgba(0,0,0,0.06);
+    --shadow-md: 0 4px 16px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; color: var(--text); min-height: 100vh; }
+  .dash { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem 3rem; }
+
+  /* HEADER */
+  .header { display: flex; justify-content: space-between; align-items: stretch; border-bottom: 1px solid var(--border); padding-bottom: 1.25rem; margin-bottom: 1.75rem; }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .logo-box { background: var(--teal); color: #000; font-size: 14px; font-weight: 700; letter-spacing: 0.12em; padding: 6px 14px; border-radius: 5px; }
+  .header-title { display: flex; flex-direction: column; gap: 3px; }
+  .title-main { font-size: 14px; color: var(--muted); }
+  .title-bbl { font-size: 11px; color: #CBD5E1; letter-spacing: 0.04em; }
+  .header-right-col { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; }
+  .period { font-size: 16px; font-weight: 600; color: var(--teal); font-family: 'DM Sans', sans-serif; }
+  .base-info { font-size: 12px; color: var(--teal); font-weight: 600; margin-top: 4px; font-family: 'DM Sans', sans-serif; }
+  .badge-proto { display: inline-block; background: rgba(0,200,200,0.08); color: var(--teal-dark); font-size: 11px; padding: 3px 10px; border-radius: 20px; border: 1px solid rgba(0,200,200,0.2); margin-top: 6px; font-family: 'DM Sans', sans-serif; }
+
+  /* LABELS */
+  .section-label { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; color: var(--teal); font-family: 'DM Sans', sans-serif; text-transform: uppercase; margin-bottom: 12px; }
+  .sub-label { font-size: 9px; font-weight: 700; letter-spacing: 0.1em; color: #00C8C8; font-family: 'DM Sans', sans-serif; text-transform: uppercase; margin: 16px 0 10px; padding-bottom: 7px; border-bottom: 1px solid var(--border); }
+
+  /* KPIs */
+  .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: clamp(40px, 3vw, 60px); margin-bottom: 0; }
+  .kpi-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 240px)); gap: 80px; margin-bottom: 1.5rem; justify-content: center; }
+  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 22px 24px; box-shadow: var(--shadow); text-align: center; flex: 0 0 auto; }
+  .kpi.hl   { border-color: var(--border); background: var(--card); }
+  .kpi.poss { border-color: var(--border); background: var(--card); text-align: center; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; }
+  .kpi.prov { border-color: var(--border); background: var(--card); text-align: center; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; }
+  .kpi.rem  { border-color: var(--border); background: var(--card); text-align: center; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; }
+  .kpi.poss:hover, .kpi.prov:hover, .kpi.rem:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.09); }
+  .kpi-label { font-size: 11px; color: var(--muted); margin-bottom: 10px; line-height: 1.4; white-space: nowrap; }
+  .kpi-value { font-size: 26px; font-weight: 700; color: var(--text); }
+  .kpi.hl   .kpi-value { color: var(--text); }
+  .kpi.poss .kpi-value { color: var(--text); }
+  .kpi.prov .kpi-value { color: var(--text); }
+  .kpi.rem  .kpi-value { color: var(--text); }
+  .kpi-delta { font-size: 11px; margin-top: 6px; }
+  .kpi-sub   { font-size: 10px; margin-top: 5px; color: var(--muted); }
+  .kpi-valor { font-size: 11px; font-weight: 600; margin-top: 6px; }
+  .kpi.poss .kpi-valor { color: #1E293B; }
+  .kpi.prov .kpi-valor { color: #1E293B; }
+  .kpi.rem  .kpi-valor { color: #1E293B; }
+  .up { color: var(--teal-dark); } .dn { color: var(--alert); } .nt { color: var(--muted); }
+  .badge { font-size: 9px; padding: 2px 7px; border-radius: 10px; font-weight: 700; margin-left: 3px; }
+  .b-poss { background: rgba(234,179,8,0.15);  color: #B45309; }
+  .b-prov { background: rgba(239,68,68,0.12);  color: #DC2626; }
+  .b-rem  { background: rgba(34,197,94,0.12);  color: #16A34A; }
+  .b-teal { background: rgba(0,200,200,0.12); color: #00A3A3; font-family: 'DM Sans', sans-serif; }
+  .b-teal { background: rgba(0,200,200,0.12); color: #00A3A3; }
+  .divider { height: 1px; background: var(--border); margin: 16px 0 0; }
+
+  /* GRÁFICOS E RANKINGS */
+  .row2 { display: grid; grid-template-columns: 1.7fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .row4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 14px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1.125rem 1.25rem; box-shadow: var(--shadow); }
+  .card-title { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .card-hint { font-size: 10px; color: rgba(0,163,163,0.7); margin-bottom: 12px; }
+  .leg-wrap { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+  .leg { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--legend); }
+  .leg-dot  { width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
+  .leg-line { width: 16px; height: 2px; border-radius: 1px; flex-shrink: 0; }
+
+  /* RANKINGS */
+  .bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; cursor: pointer; border-radius: 6px; padding: 4px 5px; transition: background 0.15s; }
+  .bar-row:hover { background: rgba(0,200,200,0.07); }
+  .bar-row:hover .bar-label { color: var(--teal); }
+  .bar-label { font-size: 11px; color: var(--legend); width: 100px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; transition: color 0.15s; }
+  .bar-track { flex: 1; background: #F1F5F9; border-radius: 3px; height: 7px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 3px; }
+  .bar-num { font-size: 11px; font-weight: 600; color: var(--text); min-width: 28px; text-align: right; flex-shrink: 0; }
+
+  /* MODAL */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.5); z-index: 1000; align-items: center; justify-content: center; padding: 1.5rem; backdrop-filter: blur(2px); }
+  .modal-overlay.open { display: flex; }
+  .modal { background: #FFFFFF; border: 1px solid var(--border); border-radius: 14px; width: 100%; max-width: 720px; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow-md); }
+  .modal-header { padding: 1.125rem 1.375rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: flex-start; flex-shrink: 0; }
+  .modal-title { font-size: 14px; font-weight: 600; color: var(--teal); }
+  .modal-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .modal-close { background: #F1F5F9; border: none; color: var(--muted); width: 30px; height: 30px; border-radius: 7px; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.15s; }
+  .modal-close:hover { background: #E2E8F0; color: var(--text); }
+  .modal-body { overflow-y: auto; padding: 0.875rem 1.375rem 1.375rem; flex: 1; }
+  .modal-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .modal-table th { text-align: left; padding: 8px 9px; color: var(--muted); font-weight: 600; font-size: 10px; letter-spacing: 0.07em; text-transform: uppercase; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: #FFFFFF; }
+  .modal-table td { padding: 9px 9px; border-bottom: 1px solid #F8FAFC; color: var(--text); vertical-align: middle; }
+  .modal-table tr:last-child td { border-bottom: none; }
+  .modal-table tr:hover td { background: #F8FAFC; }
+  .sb { font-size: 10px; padding: 3px 8px; border-radius: 10px; font-weight: 600; white-space: nowrap; }
+  .s-ativo   { background: rgba(0,200,200,0.1);  color: #00A3A3; }
+  .s-recurso { background: rgba(0,163,163,0.1);  color: #0E9F9F; }
+  .s-acordo  { background: rgba(77,184,168,0.1); color: #0D8A7A; }
+  .s-cond    { background: rgba(239,68,68,0.08); color: #DC2626; }
+
+  .badge { display: inline-block; font-size: 10px; padding: 3px 10px; border-radius: 20px; font-weight: 700; }
+  .b-poss { background: rgba(234,179,8,0.15);  color: #B45309; }
+  .b-prov { background: rgba(239,68,68,0.12);  color: #DC2626; }
+  .b-rem  { background: rgba(34,197,94,0.12);  color: #16A34A; }
+  .b-teal { background: rgba(0,200,200,0.12); color: #00A3A3; font-family: 'DM Sans', sans-serif; }
+  .b-teal { background: rgba(0,200,200,0.12); color: #00A3A3; }
+  .kpi-sub   { font-size: 10px; margin-top: 6px; color: var(--muted); }
+  .kpi-valor { font-size: 12px; font-weight: 600; margin-top: 8px; }
+  .kpi.poss .kpi-valor { color: #1E293B; }
+  .kpi.prov .kpi-valor { color: #1E293B; }
+  .kpi.rem  .kpi-valor { color: #1E293B; }
+  .s-poss { background: rgba(234,179,8,0.12); color: #B45309; }
+  .s-prov { background: rgba(239,68,68,0.1);  color: #DC2626; }
+  .s-rem  { background: rgba(34,197,94,0.1);  color: #16A34A; }
+  .footer { font-size: 11px; color: var(--muted); text-align: right; padding-top: 1.25rem; border-top: 1px solid var(--border); margin-top: 0.5rem; }
+
+  @media (max-width: 960px) {
+    .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+    .kpi-grid-3 { grid-template-columns: repeat(3, 1fr); }
+    .row2 { grid-template-columns: 1fr; }
+    .row4 { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 600px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .kpi-grid-3 { grid-template-columns: 1fr; }
+    .row4 { grid-template-columns: 1fr; }
+    .header { flex-direction: column; gap: 12px; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+<div class="dash">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-left">
+      <svg width="130" height="38" viewBox="0 0 136 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M35.3794 22.3193H40.0225V17.6762H35.3794V22.3193ZM22.3193 0H17.6762V4.6386H22.3193V0ZM17.6897 40H22.3328V35.3569H17.6897V40ZM0 22.3193H4.64312V17.6762H0V22.3193ZM29.8221 9.53839V5.55281H34.4652V10.1914H30.4751C30.4215 10.1914 30.3684 10.202 30.3189 10.2227C30.2695 10.2433 30.2246 10.2736 30.1869 10.3117C30.1492 10.3498 30.1194 10.395 30.0993 10.4447C30.0792 10.4944 30.0692 10.5476 30.0698 10.6012V16.9061H25.877C25.5529 16.9061 25.242 17.0345 25.0125 17.2633C24.7829 17.492 24.6533 17.8025 24.6521 18.1265V21.8689C24.6521 22.1926 24.7807 22.5031 25.0095 22.7319C25.2384 22.9608 25.5488 23.0894 25.8725 23.0894H30.0698V29.3943C30.0698 29.5018 30.1125 29.6049 30.1885 29.6809C30.2645 29.7569 30.3676 29.7996 30.4751 29.7996H34.4652V34.4427H29.8221V30.4526C29.8209 30.3447 29.7772 30.2416 29.7005 30.1657C29.6238 30.0898 29.5202 30.0473 29.4123 30.0473H23.1074V25.859C23.1074 25.5354 22.9788 25.2249 22.7499 24.9961C22.5211 24.7672 22.2106 24.6386 21.8869 24.6386H18.1446C17.9839 24.6386 17.8248 24.6703 17.6765 24.7319C17.5281 24.7935 17.3934 24.8838 17.28 24.9977C17.1666 25.1115 17.0768 25.2465 17.0157 25.3951C16.9547 25.5437 16.9235 25.7029 16.9241 25.8635V30.0518H10.6192C10.5656 30.0518 10.5126 30.0624 10.4631 30.0831C10.4136 30.1037 10.3687 30.134 10.331 30.1721C10.2933 30.2102 10.2636 30.2554 10.2435 30.3051C10.2234 30.3548 10.2133 30.408 10.2139 30.4616V34.4472H5.57081V29.8041H9.5609C9.6684 29.8041 9.77152 29.7614 9.84753 29.6854C9.92355 29.6094 9.96622 29.5063 9.96622 29.3988V23.0939H14.1589C14.4826 23.0939 14.7931 22.9653 15.0219 22.7364C15.2508 22.5076 15.3794 22.1971 15.3794 21.8735V18.1311C15.3794 17.8074 15.2508 17.4969 15.0219 17.2681C14.7931 17.0392 14.4826 16.9106 14.1589 16.9106H9.96622V10.6057C9.96623 10.4978 9.92369 10.3943 9.84781 10.3175C9.77192 10.2408 9.66881 10.1971 9.5609 10.1959H5.57081V5.5573H10.2139V9.5429C10.2139 9.65039 10.2566 9.75349 10.3326 9.8295C10.4086 9.90551 10.5117 9.94821 10.6192 9.94821H16.9241V14.141C16.9241 14.3012 16.9557 14.4599 17.017 14.608C17.0783 14.7561 17.1683 14.8906 17.2816 15.0039C17.3949 15.1173 17.5294 15.2072 17.6775 15.2685C17.8256 15.3298 17.9843 15.3614 18.1446 15.3614H21.8869C22.2106 15.3614 22.5211 15.2328 22.7499 15.0039C22.9788 14.7751 23.1074 14.4646 23.1074 14.141V9.94821H29.4123C29.4659 9.9488 29.5191 9.93876 29.5688 9.91866C29.6185 9.89856 29.6637 9.86879 29.7018 9.8311C29.7399 9.7934 29.7702 9.74852 29.7908 9.69905C29.8115 9.64958 29.8221 9.5965 29.8221 9.5429" fill="#00C8C8"/>
+        <path d="M51.628 32.1189H63.3956C70.0968 32.1189 75.1047 26.9083 75.1047 19.982C75.1047 13.0556 70.0788 7.8811 63.3956 7.8811H51.628V32.1189ZM54.8705 29.1781V10.8219H63.211C68.1243 10.8219 71.8487 14.7714 71.8487 19.982C71.8487 25.1925 68.1243 29.1916 63.211 29.1916L54.8705 29.1781ZM86.8903 32.4927C88.8047 32.5293 90.6867 31.9952 92.2964 30.9582C93.9062 29.9213 95.1707 28.4286 95.9289 26.6703C96.687 24.912 96.9045 22.9678 96.5536 21.0854C96.2027 19.203 95.2992 17.4678 93.9584 16.1008C92.6176 14.7338 90.9002 13.797 89.0249 13.4098C87.1497 13.0225 85.2017 13.2024 83.429 13.9264C81.6564 14.6504 80.1395 15.8859 79.0717 17.4752C78.0038 19.0646 77.4333 20.9359 77.433 22.8507C77.4084 24.1081 77.6349 25.3578 78.0992 26.5266C78.5635 27.6954 79.2562 28.7599 80.1368 29.6577C81.0175 30.5556 82.0684 31.2688 83.228 31.7555C84.3876 32.2423 85.6326 32.4929 86.8903 32.4927ZM86.8903 29.5519C83.2875 29.5519 80.4098 26.6111 80.4098 22.8507C80.4098 19.0903 83.2785 16.1495 86.8903 16.1495C90.5021 16.1495 93.3663 19.0903 93.3663 22.8507C93.3663 26.6111 90.5021 29.5519 86.8903 29.5519ZM119.766 32.1189H122.747V23.2695C122.747 23.168 122.787 23.0706 122.859 22.9989C122.931 22.9271 123.028 22.8867 123.13 22.8867H124.864C124.923 22.8862 124.981 22.8994 125.034 22.9251C125.087 22.9509 125.134 22.9886 125.17 23.0353L132.128 32.1189H135.406L127.845 22.4364L134.654 13.578H131.452L125.147 21.9905C125.111 22.0376 125.065 22.0758 125.012 22.1023C124.959 22.1288 124.901 22.143 124.841 22.1437H123.107C123.057 22.1437 123.007 22.1338 122.961 22.1145C122.914 22.0953 122.872 22.0671 122.837 22.0315C122.801 21.996 122.773 21.9538 122.754 21.9074C122.734 21.8609 122.725 21.8111 122.725 21.7609V7.8811H119.743L119.766 32.1189ZM101.558 22.8507C101.558 19.0903 104.35 16.1495 107.89 16.1495C109.262 16.1388 110.599 16.5821 111.693 17.4105C112.787 18.2389 113.577 19.4059 113.938 20.7296H116.879C115.978 16.4107 112.452 13.2087 107.908 13.2087C102.693 13.2087 98.5994 17.451 98.5994 22.8507C98.5994 28.2504 102.693 32.4927 107.908 32.4927C112.452 32.4927 115.987 29.2907 116.879 24.9719H113.938C113.577 26.2926 112.791 27.4573 111.701 28.2854C110.61 29.1135 109.277 29.5587 107.908 29.5519C104.368 29.5519 101.576 26.6111 101.576 22.8507" fill="#00C8C8"/>
+      </svg>
+      <div class="header-title"><div class="title-main">Contencioso cível · Relatório Mensal</div><div class="title-bbl">BBL Advogados</div></div>
+    </div>
+    <div class="header-right-col">
+      <div class="period">Fevereiro 2025</div>
+      <div class="base-info">Base: 530 processos ativos</div>
+      <div class="badge-proto">Dados fictícios — protótipo</div>
+    </div>
+  </div>
+
+  <!-- KPIs BLOCO 1 -->
+  <div class="section-label">Indicadores do mês</div>
+  <div class="kpi-grid" style="margin-bottom:0">
+    <div class="kpi"><div class="kpi-label">Casos entrados</div><div class="kpi-value">142</div><div class="kpi-delta dn">↑ 8% vs. jan</div></div>
+    <div class="kpi"><div class="kpi-label">Casos encerrados</div><div class="kpi-value">117</div><div class="kpi-delta nt">− 18% vs. jan</div></div>
+    <div class="kpi"><div class="kpi-label">Saldo líquido</div><div class="kpi-value" style="color:var(--alert)">+25</div><div class="kpi-delta dn">Estoque crescendo</div></div>
+    <div class="kpi hl"><div style="margin-bottom:10px"><span class="badge b-teal">Taxa de êxito</span></div><div class="kpi-value">68%</div><div class="kpi-delta up">↑ 3 p.p. vs. jan</div></div>
+    <div class="kpi"><div class="kpi-label">Ticket médio condenação</div><div class="kpi-value">R$4,2k</div><div class="kpi-delta dn">↑ 12% vs. jan</div></div>
+  </div>
+
+  <!-- CONTINGENCIAMENTO -->
+  <div class="sub-label">Ações ativas por grau de risco — contingenciamento</div>
+  <div class="kpi-grid-3">
+    <div class="kpi poss" onclick="openRiscoModal('Risco Possível', 187, 'poss')">
+      <div style="margin-bottom:12px"><span class="badge b-poss">Possível</span></div>
+      <div class="kpi-value">187</div>
+      <div class="kpi-sub">35% do portfólio ativo</div>
+      <div class="kpi-valor">R$ 1.243.800 estimado</div>
+    </div>
+    <div class="kpi prov" onclick="openRiscoModal('Risco Provável', 94, 'prov')">
+      <div style="margin-bottom:12px"><span class="badge b-prov">Provável</span></div>
+      <div class="kpi-value">94</div>
+      <div class="kpi-sub">18% do portfólio ativo</div>
+      <div class="kpi-valor">R$ 876.500 estimado</div>
+    </div>
+    <div class="kpi rem" onclick="openRiscoModal('Risco Remoto', 249, 'rem')">
+      <div style="margin-bottom:12px"><span class="badge b-rem">Remoto</span></div>
+      <div class="kpi-value">249</div>
+      <div class="kpi-sub">47% do portfólio ativo</div>
+      <div class="kpi-valor">R$ 524.300 estimado</div>
+    </div>
+  </div>
+
+  <!-- GRÁFICOS -->
+  <div class="section-label">Evolução mensal e resultados</div>
+  <div class="row2">
+    <div class="card">
+      <div class="card-title">Entradas vs. encerramentos — últimos 6 meses</div>
+      <div class="card-hint">Clique em uma barra para ver os processos do mês</div>
+      <div class="leg-wrap">
+        <div class="leg"><span class="leg-dot" style="background:#6B7280"></span>Entrados</div>
+        <div class="leg"><span class="leg-dot" style="background:#81E6D9"></span>Encerrados</div>
+        <div class="leg"><span class="leg-line" style="background:#F6C90E"></span>Taxa êxito %</div>
+      </div>
+      <div style="position:relative;height:210px;"><canvas id="chart1"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Resultado por fase processual</div>
+      <div class="card-hint">Clique em um segmento para ver os processos</div>
+      <div style="position:relative;height:160px;"><canvas id="chart2"></canvas></div>
+      <div style="margin-top:12px;">
+        <div class="leg" style="margin-bottom:6px;"><span class="leg-dot" style="background:#4DB8A8"></span>Êxito total / OBF — 38%</div>
+        <div class="leg" style="margin-bottom:6px;"><span class="leg-dot" style="background:#81E6D9"></span>Acordo / parcial — 30%</div>
+        <div class="leg" style="margin-bottom:6px;"><span class="leg-dot" style="background:#F6C90E"></span>Condenação — 22%</div>
+        <div class="leg"><span class="leg-dot" style="background:#94A3B8"></span>Em andamento — 10%</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RANKINGS -->
+  <div class="section-label">Rankings — clique em qualquer barra para ver os processos</div>
+  <div class="row4">
+    <div class="card"><div class="card-title">Parceiros mais ofensores</div><div id="rank-parceiros"></div></div>
+    <div class="card"><div class="card-title">Advogados mais ofensores</div><div id="rank-advogados"></div></div>
+    <div class="card"><div class="card-title">Teses mais recorrentes</div><div id="rank-teses"></div></div>
+    <div class="card"><div class="card-title">Tribunais com mais casos</div><div id="rank-tribunais"></div></div>
+  </div>
+
+  <div class="footer">BBL Adv &nbsp;·&nbsp; Relatório gerado automaticamente &nbsp;·&nbsp; fev/2025 &nbsp;·&nbsp; Dados ilustrativos para validação de layout</div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div><div class="modal-title" id="modal-title"></div><div class="modal-sub" id="modal-sub"></div></div>
+      <button class="modal-close" id="modal-close">✕</button>
+    </div>
+    <div class="modal-body">
+      <table class="modal-table">
+        <thead><tr><th>Nº processo</th><th>Autor</th><th>Vara / tribunal</th><th>Fase</th><th>Valor estimado</th><th>Status</th></tr></thead>
+        <tbody id="modal-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+Chart.defaults.color = '#94A3B8';
+Chart.defaults.borderColor = '#E2E8F0';
+
+const autores  = ['Carlos Silva','Maria Oliveira','João Santos','Ana Costa','Pedro Lima','Luiza Souza','Rafael Neto','Beatriz Alves','Fernanda Cruz','Ricardo Melo'];
+const varas    = ['1ª Vara Cível SP','2ª Vara Cível RJ','JEC BH','3ª Vara Cível RS','JEC Curitiba','2ª Vara Cível MG','JEC Fortaleza'];
+const fases    = ['Conhecimento','Recurso','Execução','Recursal','Inicial'];
+const statuses = ['Ativo','Ativo','Recurso','Acordo','Condenado'];
+const fakeNum  = () => `${Math.floor(1000000+Math.random()*8999999)}-${Math.floor(10+Math.random()*89)}.2024.8.${Math.floor(10+Math.random()*89)}.${Math.floor(1000+Math.random()*8999)}`;
+const fakeVal  = () => `R$ ${(2000+Math.floor(Math.random()*18000)).toLocaleString('pt-BR')}`;
+const genProc  = n => Array.from({length:n},(_,i)=>({num:fakeNum(),autor:autores[i%autores.length],vara:varas[i%varas.length],fase:fases[i%fases.length],valor:fakeVal(),status:statuses[i%statuses.length]}));
+const sBadge   = s => { const m={Ativo:'s-ativo',Recurso:'s-recurso',Acordo:'s-acordo',Condenado:'s-cond'}; return `<span class="sb ${m[s]||'s-ativo'}">${s}</span>`; };
+const PREVIEW  = 12;
+
+function openModal(title, total, procs) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-sub').textContent   = `${total} processos · clique fora para fechar`;
+  document.getElementById('modal-tbody').innerHTML   =
+    procs.slice(0,PREVIEW).map(p=>`<tr>
+      <td style="font-size:10px;color:#00A3A3;font-family:monospace">${p.num}</td>
+      <td>${p.autor}</td>
+      <td style="color:#94A3B8">${p.vara}</td>
+      <td style="color:#94A3B8">${p.fase}</td>
+      <td style="white-space:nowrap">${p.valor}</td>
+      <td>${sBadge(p.status)}</td></tr>`).join('') +
+    (total>PREVIEW?`<tr><td colspan="6" style="text-align:center;padding:12px;color:#94A3B8;font-size:10px;">+ ${total-PREVIEW} processos adicionais · exibindo os ${PREVIEW} primeiros</td></tr>`:'');
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+const months    = ['set','out','nov','dez','jan','fev'];
+const entrados  = [98,112,135,128,131,142];
+const encerrados= [105,118,122,143,142,117];
+const exito     = [61,63,65,67,65,68];
+
+const c1 = new Chart(document.getElementById('chart1'), {
+  type:'bar',
+  data:{
+    labels:months,
+    datasets:[
+      { label:'Entrados',   data:entrados,   backgroundColor:'#6B7280', borderRadius:4, order:2 },
+      { label:'Encerrados', data:encerrados, backgroundColor:'#81E6D9', borderRadius:4, order:2 },
+      { label:'Taxa êxito %', data:exito, type:'line',
+        borderColor:'#F6C90E', backgroundColor:'transparent',
+        borderWidth:2, pointRadius:4, pointBackgroundColor:'#F6C90E',
+        pointHoverRadius:7, tension:0.35, yAxisID:'y2', order:1 }
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false}, tooltip:{mode:'index',intersect:false} },
+    scales:{
+      x:{ grid:{display:false}, ticks:{font:{size:11}, color:'#94A3B8'} },
+      y:{ grid:{color:'#F1F5F9'}, ticks:{font:{size:11}, color:'#94A3B8'}, beginAtZero:true },
+      y2:{ position:'right', min:50, max:85, grid:{display:false}, ticks:{font:{size:11}, color:'#94A3B8', callback:v=>v+'%'} }
+    },
+    onClick(evt){
+      const pts=c1.getElementsAtEventForMode(evt,'nearest',{intersect:true},false);
+      if(!pts.length||pts[0].datasetIndex>1) return;
+      const {datasetIndex:di,index:mi}=pts[0];
+      const label=di===0?'Entrados':'Encerrados';
+      const count=di===0?entrados[mi]:encerrados[mi];
+      const mes=months[mi].charAt(0).toUpperCase()+months[mi].slice(1);
+      openModal(`${label} — ${mes}/2024`, count, genProc(count));
+    },
+    onHover(evt,els){ evt.native.target.style.cursor=els.length&&els[0].datasetIndex<2?'pointer':'default'; }
+  }
+});
+
+const donutLabels=['Êxito total / OBF','Acordo / parcial','Condenação','Em andamento'];
+const donutCounts=[202,159,117,52];
+
+const c2 = new Chart(document.getElementById('chart2'), {
+  type:'doughnut',
+  data:{ labels:donutLabels, datasets:[{ data:donutCounts, backgroundColor:['#4DB8A8','#81E6D9','#F6C90E','#94A3B8'], borderWidth:0, hoverOffset:8 }] },
+  options:{
+    responsive:true, maintainAspectRatio:false, cutout:'65%',
+    plugins:{ legend:{display:false}, tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${ctx.parsed} processos`}} },
+    onClick(evt){
+      const pts=c2.getElementsAtEventForMode(evt,'nearest',{intersect:true},false);
+      if(!pts.length) return;
+      const idx=pts[0].index;
+      openModal(`Resultado: ${donutLabels[idx]}`, donutCounts[idx], genProc(donutCounts[idx]));
+    },
+    onHover(evt,els){ evt.native.target.style.cursor=els.length?'pointer':'default'; }
+  }
+});
+
+const rankings={
+  parceiros:[{label:'Banco XYZ',count:47},{label:'Financeira ABC',count:34},{label:'Crédito Fácil',count:26},{label:'Loja Digital',count:19},{label:'Serv. Online',count:13}],
+  advogados:[{label:'Dr. João Silva',count:38},{label:'Dra. Ana Costa',count:26},{label:'Dr. Marcos Lima',count:19},{label:'Dra. Paula Reis',count:14},{label:'Dr. Carlos Neto',count:9}],
+  teses:    [{label:'Cobr. indevida',count:61},{label:'Neg. crédito',count:41},{label:'SPC/Serasa',count:31},{label:'Fraude/clone',count:21},{label:'Demora análise',count:12}],
+  tribunais:[{label:'TJSP',count:189},{label:'TJRJ',count:109},{label:'TJMG',count:75},{label:'TJRS',count:53},{label:'TJPR',count:34}]
+};
+const catLabel={parceiros:'Parceiro',advogados:'Advogado',teses:'Tese',tribunais:'Tribunal'};
+
+Object.entries(rankings).forEach(([cat,items])=>{
+  const max=items[0].count;
+  document.getElementById('rank-'+cat).innerHTML=items.map((item,i)=>{
+    const pct=Math.round(item.count/max*100);
+    const op=(1-i*0.18).toFixed(2);
+    return `<div class="bar-row" data-cat="${cat}" data-idx="${i}">
+      <div class="bar-label">${item.label}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:#00C8C8;opacity:${op}"></div></div>
+      <div class="bar-num">${item.count}</div>
+    </div>`;
+  }).join('');
+});
+
+document.addEventListener('click',e=>{
+  const row=e.target.closest('.bar-row[data-cat]');
+  if(!row) return;
+  const cat=row.dataset.cat, idx=parseInt(row.dataset.idx), item=rankings[cat][idx];
+  openModal(`${catLabel[cat]}: ${item.label}`, item.count, genProc(item.count));
+});
+
+document.getElementById('modal-close').addEventListener('click',()=>document.getElementById('modal-overlay').classList.remove('open'));
+document.getElementById('modal-overlay').addEventListener('click',e=>{ if(e.target===document.getElementById('modal-overlay')) document.getElementById('modal-overlay').classList.remove('open'); });
+
+function openRiscoModal(title, total, tipo) {
+  const riscoLabel = { poss:'Possível', prov:'Provável', rem:'Remoto' };
+  const riscoCss   = { poss:'s-poss',   prov:'s-prov',   rem:'s-rem' };
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-sub').textContent   = `${total} processos · clique fora para fechar`;
+  document.getElementById('modal-tbody').innerHTML   =
+    genProc(Math.min(total, PREVIEW)).map(p=>`<tr>
+      <td style="font-size:10px;color:#00A3A3;font-family:monospace">${p.num}</td>
+      <td>${p.autor}</td>
+      <td style="color:#94A3B8">${p.vara}</td>
+      <td style="color:#94A3B8">${p.fase}</td>
+      <td style="white-space:nowrap">${p.valor}</td>
+      <td><span class="sb ${riscoCss[tipo]}">${riscoLabel[tipo]}</span></td>
+    </tr>`).join('') +
+    (total > PREVIEW ? `<tr><td colspan="6" style="text-align:center;padding:12px;color:#94A3B8;font-size:10px;">+ ${total-PREVIEW} processos adicionais · exibindo os ${PREVIEW} primeiros</td></tr>` : '');
+  document.getElementById('modal-overlay').classList.add('open');
+}
+</script>
+</body>
+</html>
